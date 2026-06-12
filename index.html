@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>H11-ÔN TẬP-HK2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']], processEscapes: true },
+      options: { ignoreHtmlClass: 'tex2jax_ignore', processHtmlClass: 'tex2jax_process' },
+      chtml: { scale: 1.1 }
+    };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Nunito', sans-serif; background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); }
+        .title-font { font-family: 'Baloo 2', display: swap; }
+        .confetti {
+            position: absolute; width: 10px; height: 10px;
+            animation: cd 4s linear infinite; top: -10px; z-index: 50;
+        }
+        @keyframes cd {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(101vh) rotate(360deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 relative overflow-x-hidden tex2jax_process">
+
+    <div id="confetti-container" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+    <div id="start-screen" class="bg-white rounded-3xl shadow-2xl p-8 max-w-md w-full text-center border-4 border-blue-400 z-10">
+        <div class="text-6xl text-blue-500 mb-4 animate-bounce"><i class="fa-solid fa-flask-vial"></i></div>
+        <h1 class="text-3xl font-extrabold text-gray-800 mb-2 title-font text-blue-600">THỬ THÁCH HÓA HỌC</h1>
+        <p class="text-gray-600 font-semibold mb-6">Đề Thi Thử THPT Quốc Gia - Sở GD&ĐT Nghệ An</p>
+        <div class="bg-blue-50 rounded-2xl p-4 mb-6 text-left border border-blue-100">
+            <p class="text-sm text-gray-700 flex items-center mb-2"><i class="fa-solid fa-list-check text-blue-500 mr-2"></i> Tổng số câu hỏi: <span id="start-total" class="font-bold ml-1 text-blue-600">0</span> câu</p>
+            <p class="text-sm text-gray-700 flex items-center mb-2"><i class="fa-solid fa-star text-yellow-500 mr-2"></i> Mục tiêu vượt qua: <span class="font-bold ml-1 text-green-600">70%</span> số câu đúng</p>
+            <p class="text-sm text-gray-700 flex items-center"><i class="fa-solid fa-clock text-red-400 mr-2"></i> Chế độ: Tự luyện tập kèm giải thích chi tiết</p>
+        </div>
+        <button onclick="startGame()" class="w-full bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white font-bold py-4 px-6 rounded-2xl shadow-lg transform hover:scale-105 transition duration-200 text-lg">
+            BẮT ĐẦU CHƠI <i class="fa-solid fa-play ml-2"></i>
+        </button>
+    </div>
+
+    <div id="game-screen" class="hidden bg-white rounded-3xl shadow-2xl p-6 max-w-2xl w-full border-4 border-indigo-400 z-10 relative">
+        <div class="flex justify-between items-center mb-4">
+            <span class="text-sm font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full"><i class="fa-solid fa-circle-question mr-1"></i> Câu <span id="current-idx-text">1</span>/<span id="total-idx-text">0</span></span>
+            <span class="text-sm font-bold text-green-600 bg-green-50 px-3 py-1 rounded-full"><i class="fa-solid fa-square-check mr-1"></i> Điểm: <span id="current-score-text">0</span></span>
+        </div>
+        <div class="w-full bg-gray-200 h-3 rounded-full mb-6 overflow-hidden">
+            <div id="progress-bar" class="bg-gradient-to-r from-blue-400 to-indigo-600 h-full w-0 transition-all duration-300"></div>
+        </div>
+
+        <div class="mb-6">
+            <div id="question-text" class="text-lg font-bold text-gray-800 leading-relaxed mb-4 min-h-[60px]">Đang tải câu hỏi...</div>
+        </div>
+
+        <div id="options-container" class="space-y-3 mb-6">
+            </div>
+    </div>
+
+    <div id="explanation-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 border-4 shadow-2xl transform transition-all duration-300 scale-100 flex flex-col max-h-[90vh]">
+            <div class="text-center mb-4 flex-shrink-0">
+                <span id="modal-icon" class="text-5xl block mb-2"></span>
+                <h3 id="modal-title" class="text-2xl font-black title-font"></h3>
+            </div>
+            
+            <div class="overflow-y-auto pr-2 mb-6 flex-grow border-y border-gray-100 py-4 text-gray-700 leading-relaxed" id="modal-body-scroll">
+                <p class="font-bold text-gray-800 mb-2">Đáp án đúng của hệ thống:</p>
+                <div id="correct-answer-display" class="bg-green-50 text-green-800 border border-green-200 p-3 rounded-xl font-bold mb-4"></div>
+                
+                <p class="font-bold text-gray-800 mb-1"><i class="fa-solid fa-graduation-cap text-indigo-500 mr-1"></i> Giải thích chi tiết kiến thức:</p>
+                <div id="explanation-text" class="bg-slate-50 border border-slate-200 p-4 rounded-2xl text-sm whitespace-pre-line text-justify"></div>
+            </div>
+            
+            <button onclick="nextQuestion()" class="w-full bg-gray-800 hover:bg-gray-950 text-white font-bold py-4 px-6 rounded-2xl flex items-center justify-center transition duration-200 flex-shrink-0 text-md shadow-md">
+                TIẾP TỤC CÂU TIẾP THEO <i class="fa-solid fa-arrow-right ml-2 animate-pulse"></i>
+            </button>
+        </div>
+    </div>
+
+    <div id="result-screen" class="hidden bg-white rounded-3xl shadow-2xl p-8 max-w-md w-full text-center border-4 border-emerald-400 z-10">
+        <div class="text-6xl text-emerald-500 mb-4"><i class="fa-solid fa-trophy animate-bounce"></i></div>
+        <h2 class="text-3xl font-extrabold text-gray-800 mb-2 title-font text-emerald-600">HOÀN THÀNH THỬ THÁCH!</h2>
+        <p class="text-gray-500 font-semibold mb-6">Kết quả chặng đường ôn tập của bạn</p>
+        
+        <div class="bg-slate-50 border border-slate-100 rounded-3xl p-6 mb-6">
+            <div class="text-5xl font-black text-gray-800 mb-2" id="result-percent">0%</div>
+            <p class="text-gray-600 font-bold text-sm">Chính xác: <span id="final-score" class="text-emerald-600 text-lg">0</span> / <span id="total-score-max" class="text-gray-700 text-lg">0</span> câu</p>
+        </div>
+
+        <button onclick="location.reload()" class="w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-bold py-4 px-6 rounded-2xl shadow-lg transform hover:scale-105 transition duration-200 text-lg">
+            CHƠI LẠI TỪ ĐẦU <i class="fa-solid fa-rotate-right ml-2"></i>
+        </button>
+    </div>
+
+    <script>
+        // BỘ CÂU HỎI TRÍCH XUẤT TỪ ĐỀ NGHỆ AN (MÃ ĐỀ 076) CẬP NHẬT HOÀN CHỈNH
+        const rawData = [
+            {
+                question: "Cho các polymer sau: polyethylene, poly(vinyl chloride), polystyrene, nylon-6,6. Có bao nhiêu polymer được tổng hợp bằng phản ứng trùng hợp?",
+                options: ["3.", "1.", "4.", "2."],
+                answer: 0,
+                explanation: "Các polymer được tổng hợp bằng phản ứng trùng hợp gồm: polyethylene (PE), poly(vinyl chloride) (PVC), polystyrene (PS). Còn nylon-6,6 được tổng hợp bằng phản ứng trùng ngưng."
+            },
+            {
+                question: "Dung dịch chất nào sau đây làm quỳ tím hóa xanh?",
+                options: ["Methylamine.", "Glycine.", "Glutamic acid.", "Aniline."],
+                answer: 0,
+                explanation: "Methylamine ($CH_3NH_2$) là amine mạch hở có tính base mạnh hơn ammonia, đủ lực làm quỳ tím hóa xanh. Glycine có 1 nhóm $NH_2$ và 1 nhóm $COOH$ nên môi trường trung tính. Glutamic acid làm quỳ hóa đỏ. Aniline tính base rất yếu không làm đổi màu quỳ."
+            },
+            {
+                question: "Liên kết trong chất nào sau đây là liên kết ion?",
+                options: ["NaCl.", "$N_2$.", "$H_2O$.", "HCl."],
+                answer: 0,
+                explanation: "NaCl cấu tạo từ kim loại điển hình nhóm IA (Na) và phi kim điển hình nhóm VIIA (Cl), do đó liên kết giữa hai nguyên tử này mang bản chất liên kết ion mạnh."
+            },
+            {
+                question: "Tên gọi thông thường của hợp chất $CH_3CHO$ là gì?",
+                options: ["ethanal.", "aldehyde acetic.", "aldehyde formic.", "methanal."],
+                answer: 1,
+                explanation: "$CH_3CHO$ có tên gốc thay thế là ethanal, và tên gọi thông thường (phổ biến) của nó là aldehyde acetic."
+            },
+            {
+                question: "Chất giặt rửa tổng hợp và xà phòng có điểm chung cốt lõi là gì?",
+                options: ["Được tạo bởi muối sodium của acid béo.", "Phân tử gồm hai phần: phần ưa nước và phần kị nước.", "Không bao giờ tạo kết tủa khi gặp nước cứng.", "Đều được điều chế trực tiếp từ chất béo."],
+                answer: 1,
+                explanation: "Cơ chế hoạt động chung của xà phòng và chất giặt rửa tổng hợp nằm ở cấu trúc phân tử lưỡng cực: đầu phân cực ưa nước và đuôi mạch hydrocarbon dài kị nước."
+            },
+            {
+                question: "Ở trạng thái cơ bản, nguyên tử đồng Cu (Z=29) có cấu hình electron ở lớp ngoài cùng (lớp n=4) là gì?",
+                options: ["$3d^9 4s^2$.", "$3d^{10} 4s^1$.", "$4s^1$.", "$4s^2$."],
+                answer: 2,
+                explanation: "Cấu hình electron đầy đủ của Cu là $1s^2 2s^2 2p^6 3s^2 3p^6 3d^{10} 4s^1$. Đề bài hỏi lớp ngoài cùng (tức lớp thứ 4), phân lớp này chỉ có cấu hình là $4s^1$."
+            },
+            {
+                question: "Kim loại nào sau đây dẻo nhất trong tất cả các kim loại, có thể dát mỏng siêu vi?",
+                options: ["Vàng.", "Sắt.", "Đồng.", "Bạc."],
+                answer: 0,
+                explanation: "Vàng (Au) giữ kỷ lục về tính dẻo cơ học, có thể tán mỏng đến mức ánh sáng có thể đi xuyên qua."
+            },
+            {
+                question: "Carbohydrate nào sau đây cấu tạo dạng mạch dài xếp vào nhóm polysaccharide?",
+                options: ["Glucose.", "Cellulose.", "Saccharose.", "Fructose."],
+                answer: 1,
+                explanation: "Cellulose và tinh bột là các polysaccharide. Glucose và fructose thuộc loại monosaccharide; saccharose là disaccharide."
+            },
+            {
+                question: "Amino acid nào sau đây sở hữu tổng cộng 5 nguyên tử carbon trong cấu trúc phân tử?",
+                options: ["Valine.", "Alanine.", "Lysine.", "Glycine."],
+                answer: 0,
+                explanation: "Valine có công thức cấu tạo: $(CH_3)_2CH-CH(NH_2)-COOH$, chứa chính xác 5 nguyên tử Carbon."
+            },
+            {
+                question: "Số lượng liên kết pi ($\pi$) nằm trong một phân tử glucose mạch hở bằng bao nhiêu?",
+                options: ["0.", "2.", "1.", "3."],
+                answer: 2,
+                explanation: "Ở dạng mạch hở, phân tử glucose chứa 5 nhóm hydroxyl (-OH) và 1 nhóm chức aldehyde (-CHO). Liên kết đôi C=O trong nhóm aldehyde chứa 1 liên kết $\sigma$ và 1 liên kết $\pi$."
+            },
+            {
+                question: "Hợp chất hóa học nào sau đây thuộc phân nhóm hợp chất ester?",
+                options: ["$CH_3CHO$.", "$CH_3COOH$.", "$HCOOCH_3$.", "$CH_3OH$."],
+                answer: 2,
+                explanation: "$HCOOCH_3$ (methyl formate) có cấu trúc nhóm carboxylate nối gốc alkyl nên là ester."
+            },
+            {
+                question: "Cho sơ đồ: $X \\xrightarrow{+NaOH} Y \\xrightarrow{+HCl} Z \\xrightarrow{+CH_3OH/HCl} Glycine\\ methyl\\ ester\\ hydrochloride$. Biết X là một peptide. Chất X phù hợp là:",
+                options: ["Gly-Ala.", "Ala-Gly.", "Gly-Gly.", "Ala-Ala."],
+                answer: 2,
+                explanation: "Sản phẩm cuối chuỗi phản ứng sinh ra Glycine methyl ester hydrochloride, chứng tỏ amino acid cốt lõi ban đầu là Glycine. X là peptide nguyên bản cấu tạo từ Glycine, do đó X là Gly-Gly."
+            },
+            {
+                question: "Kim loại sắt (Fe) hoàn toàn không phản ứng, bị thụ động hóa trong dung dịch nào sau đây?",
+                options: ["$HNO_3$ đặc, nguội.", "$H_2SO_4$ loãng.", "$CuSO_4$.", "HCl."],
+                answer: 0,
+                explanation: "Các kim loại Fe, Al, Cr bị trơ bề mặt (thụ động hóa) trong môi trường acid nitric ($HNO_3$) đặc nguội hoặc $H_2SO_4$ đặc nguội."
+            },
+            {
+                question: "Nhúng thanh kẽm (Zn) vào dung dịch chất nào dưới đây sẽ tạo ra hiện tượng ăn mòn điện hóa học?",
+                options: ["HCl.", "$CuSO_4$.", "$MgSO_4$.", "$AlCl_3$."],
+                answer: 1,
+                explanation: "Zn đẩy Cu ra khỏi dung dịch $CuSO_4$ theo phản ứng: $Zn + Cu^{2+} \\rightarrow Zn^{2+} + Cu$. Kim loại Cu bám trực tiếp lên thanh kẽm hình thành cặp điện cực khác bản chất tiếp xúc trực tiếp cùng nhúng vào chất điện ly, gây ăn mòn điện hóa."
+            },
+            {
+                question: "Cho chất hữu cơ X mạch hở có CTPT là $C_4H_6O_4$. Thủy phân hoàn toàn X trong dung dịch NaOH thu được sản phẩm gồm một muối của acid carboxylic Y và một alcohol Z. Biết Y và Z có cùng số nguyên tử carbon. CTCT thích hợp của X là:",
+                options: ["$CH_3OOC-COOCH_3$.", "$HCOOCH_2-CH_2OOCR$.", "$HOOC-CH_2-COOCH_3$.", "$CH_3COOCH_2COOH$."],
+                answer: 3,
+                explanation: "Thủy phân $CH_3COOCH_2COOH$ trong NaOH cắt liên kết ester thu được 2 phân tử muối tạp chức/đơn chức là $CH_3COONa$ (2 carbon) và $HO-CH_2-COONa$ (2 carbon - đóng vai trò muối gốc alcohol mạch tạp), thỏa mãn điều kiện số C bằng nhau."
+            },
+            {
+                question: "Khi nghiên cứu tính chất lý hóa của tinh bột và hồ tinh bột với iodine, nhận định nào sau đây là SAI?",
+                options: ["Tinh bột được phân loại thuộc nhóm polysaccharide.", "Amylose có cấu trúc không gian dạng mạch phân nhánh.", "Ở điều kiện thường, iodine bị hấp phụ vào cấu trúc xoắn của tinh bột tạo màu xanh tím.", "Khi đun nóng dung dịch màu xanh tím biến mất và khi để nguội màu xuất hiện trở lại."],
+                answer: 1,
+                explanation: "Amylose có cấu trúc mạch thẳng, dài không phân nhánh và cuộn lại thành hình xoắn lò xo rỗng. Amylopectin mới là polymer mạch phân nhánh."
+            },
+            {
+                question: "Thực hiện các thí nghiệm sau ở điều kiện thường: (a) Bạc tiếp xúc dung dịch HCl; (b) Sắt vào dung dịch $CuSO_4$; (c) Kẽm vào dung dịch $HNO_3$ đặc, nguội; (d) Đồng vào dung dịch $FeCl_3$. Số thí nghiệm xảy ra phản ứng hóa học thực tế là:",
+                options: ["1.", "3.", "2.", "4."],
+                answer: 1,
+                explanation: "Có 3 phản ứng xảy ra: (b) Fe đẩy Cu; (c) Zn tác dụng bình thường với $HNO_3$ đặc nguội (Zn không bị thụ động hóa như Fe, Al, Cr); (d) Cu khử $Fe^{3+}$ thành $Fe^{2+}$."
+            },
+            {
+                question: "Cho các polymer sau: poly(vinyl chloride), poly(methyl methacrylate), nylon-6, nylon-6,6. Có bao nhiêu hợp chất thuộc loại polyamide?",
+                options: ["1.", "4.", "3.", "2."],
+                answer: 3,
+                explanation: "Các polymer thuộc hệ polyamide bao gồm nylon-6 và nylon-6,6 vì chúng có chứa các liên kết amide dạng -CO-NH- lặp lại tuần hoàn trên mạch polymer."
+            },
+            {
+                question: "Khi đối chiếu đặc điểm cấu tạo cấu trúc và tính chất hóa học của saccharose và maltose, luận điểm nào sau đây SAI?",
+                options: ["Maltose thuộc lớp disaccharide phân nhóm chất carbohydrate.", "Thủy phân hoàn toàn saccharose thu được hỗn hợp cân bằng glucose và fructose.", "Maltose chứa một gốc glucose và một gốc fructose liên kết thông qua cầu nối oxygen.", "Saccharose và maltose có mối quan hệ đồng phân cấu tạo lẫn nhau."],
+                answer: 2,
+                explanation: "Maltose cấu thành từ hai gốc $\alpha$-glucose kết nối qua nguyên tử oxygen ($\alpha$-1,4-glycoside), hoàn toàn không chứa mắt xích fructose."
+            },
+            {
+                question: "Khi thảo luận về cấu trúc tristearin và phản ứng của đại diện chất béo no này, nhận định nào sau đây SAI?",
+                options: ["Xà phòng hóa hoàn toàn tristearin bằng dung dịch kiềm NaOH tạo glycerol và sodium stearate.", "Trong toàn bộ cấu tạo phân tử của tristearin chứa 3 liên kết pi ($\\pi$).", "Quá trình thủy phân chất béo diễn ra trong môi trường acid là phản ứng thuận nghịch.", "Tristearin tồn tại ở trạng thái vật lý dạng chất lỏng ở điều kiện nhiệt độ thường."],
+                answer: 3,
+                explanation: "Tristearin ($C_{57}H_{110}O_6$) là ester của acid béo no (stearic acid) nên ở điều kiện thường nó tồn tại ở trạng thái rắn (mỡ/sáp), không phải lỏng."
+            },
+            {
+                question: "Cho các phát biểu sau về tơ nitron: (1) Thuộc nhóm tơ thiên nhiên; (2) Mạch polymer chứa liên kết amide; (3) Tính bền nhiệt, giữ nhiệt tốt nên dùng làm đồ ấm; (4) Monomer điều chế là acrylonitrile. Số phát biểu ĐÚNG là:",
+                options: ["1.", "2.", "3.", "4."],
+                answer: 1,
+                explanation: "Có 2 phát biểu đúng là (3) và (4). Phát biểu (1) sai vì tơ nitron là tơ tổng hợp hoàn toàn. Phát biểu (2) sai vì mạch không chứa liên kết peptit/amide (đây là tơ vinylic trùng hợp từ vinyl cyanide)."
+            },
+            {
+                question: "Cho các phát biểu sau: (1) Fe có tính khử mạnh hơn Cu; (2) Cho ion $Ag^+$ vào dung dịch chứa ion $Fe^{2+}$ thu được kim loại Ag; (3) Kim loại Cu tan được trong dung dịch $FeCl_3$; (4) Thứ tự tăng dần tính oxi hóa là $Cu^{2+}, Fe^{3+}, Ag^+$. Số phát biểu ĐÚNG là:",
+                options: ["4.", "3.", "2.", "1."],
+                answer: 0,
+                explanation: "Cả 4 phát biểu trên đều chính xác tuyệt đối dựa vào quy tắc và vị trí phân bố trên dãy điện hóa tiêu chuẩn của kim loại."
+            },
+            {
+                question: "Cho các dung dịch sau: aniline, methylamine, glutamic acid, glycine, lysine. Có bao nhiêu dung dịch có khả năng làm biến đổi màu sắc của giấy quỳ tím?",
+                options: ["2.", "3.", "4.", "5."],
+                answer: 1,
+                explanation: "Có 3 dung dịch làm đổi màu quỳ: methylamine (hóa xanh), glutamic acid (hóa đỏ), lysine (hóa xanh). Aniline tính base quá yếu, glycine trung tính không đổi màu quỳ."
+            },
+            {
+                question: "Cho các loại polymer: tơ tằm, cellulose acetate, nylon-6,6, cao su buna, poly(vinyl chloride), tơ nitron. Hỏi có bao nhiêu polymer thuộc dòng polymer tổng hợp?",
+                options: ["3.", "4.", "5.", "2."],
+                answer: 1,
+                explanation: "Có 4 chất là polymer tổng hợp: nylon-6,6, cao su buna, PVC, tơ nitron. Tơ tằm là polymer thiên nhiên; cellulose acetate là bán tổng hợp (nhân tạo)."
+            },
+            {
+                question: "Đốt cháy hoàn toàn 1 lít xăng truyền thống (xem như chứa 1000 mL $C_8H_{18}$ tinh khiết, khối lượng riêng 0,703 g/mL, nhiệt đốt cháy là 5074,3 kJ/mol). Nhiệt lượng tỏa ra gần nhất với giá trị nào?",
+                options: ["31292 kJ.", "30280 kJ.", "25140 kJ.", "35420 kJ."],
+                answer: 0,
+                explanation: "Khối lượng octan: $m = 1000 \\times 0,703 = 703$ gam $\\rightarrow n = 703 / 114 \\approx 6,1667$ mol. Nhiệt lượng tỏa ra: $Q = 6,1667 \\times 5074,3 \\approx 31291,5$ kJ."
+            },
+            {
+                question: "Trong quy trình công nghiệp nặng, phương pháp tối ưu duy nhất dùng để điều chế kim loại natri (Na) từ hợp chất muối NaCl phổ biến là phương pháp nào?",
+                options: ["Điện phân nóng chảy.", "Thủy luyện.", "Nhiệt luyện.", "Điện phân dung dịch."],
+                answer: 0,
+                explanation: "Các kim loại mạnh nhóm IA và IIA như Na, K, Ca chỉ có thể điều chế bằng cách điện phân nóng chảy muối halogen hoặc hydroxide của chúng."
+            },
+            {
+                question: "Tính toán hiệu suất (h) của chuỗi phản ứng điều chế styrene từ benzene biết từ 1,6 tấn benzene điều chế được 1,5 tấn styrene thực tế (cho biết hiệu suất của công đoạn phụ đạt 90%). Giá trị h gần bằng:",
+                options: ["78,1%.", "80,5%.", "75,2%.", "82,4%."],
+                answer: 0,
+                explanation: "Công thức: $m_{styrene\\ LT} = 1,6 \\times \\frac{104}{78} = 2,133$ tấn. Hiệu suất tổng chuỗi: $H_{tong} = \\frac{1,5}{2,133} \\times 100\\% = 70,3125\\%$. Vì công đoạn phụ đạt 90% nên $h_{chinh} = 70,3125\\% / 0,9 = 78,125\\%$."
+            },
+            {
+                question: "Trong quy trình Solvay khép kín dùng để sản xuất công nghiệp Soda ($Na_2CO_3$), khí nào sau đây được thu hồi tuần hoàn tái sử dụng để tối ưu kinh tế cho chu trình phản ứng?",
+                options: ["Khí $NH_3$.", "Khí $CO_2$.", "Khí $O_2$.", "Khí $N_2$."],
+                answer: 0,
+                explanation: "$NH_3$ được nạp vào ban đầu tạo môi trường hấp thụ $CO_2$, sau phản ứng tách ra ở dạng muối $NH_4Cl$. Người ta cho tác dụng với vôi tôi $Ca(OH)_2$ để đẩy khí $NH_3$ ra và thu hồi lại vào tháp hấp thụ từ đầu."
+            }
+        ];
+
+        let currentIdx = 0;
+        let score = 0;
+        let selectedOptIdx = null;
+
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            currentIdx = 0;
+            score = 0;
+            document.getElementById('current-score-text').innerText = score;
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            selectedOptIdx = null;
+            const data = rawData[currentIdx];
+            
+            // Cập nhật text trạng thái
+            document.getElementById('current-idx-text').innerText = currentIdx + 1;
+            document.getElementById('total-idx-text').innerText = rawData.length;
+            
+            // Cập nhật thanh tiến trình
+            const progressPercent = ((currentIdx) / rawData.length) * 100;
+            document.getElementById('progress-bar').style.width = progressPercent + '%';
+
+            // Hiển thị câu hỏi
+            document.getElementById('question-text').innerHTML = data.question;
+
+            // Hiển thị danh sách đáp án dạng button
+            const optContainer = document.getElementById('options-container');
+            optContainer.innerHTML = '';
+
+            data.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-4 rounded-2xl border-2 border-gray-200 hover:border-indigo-400 hover:bg-indigo-50/50 font-semibold transition duration-150 flex items-center justify-between text-gray-700 group";
+                btn.innerHTML = `<span><span class="inline-block bg-gray-100 group-hover:bg-indigo-200 text-gray-600 group-hover:text-indigo-800 font-bold px-2.5 py-1 rounded-lg mr-3">${String.fromCharCode(65 + idx)}</span>${opt}</span>`;
+                btn.onclick = () => selectOption(idx, btn);
+                optContainer.appendChild(btn);
+            });
+
+            // Gọi kích hoạt MathJax render lại công thức
+            if (window.MathJax && window.MathJax.typesetPromise) {
+                window.MathJax.typesetPromise();
+            }
+        }
+
+        function selectOption(idx, btnElement) {
+            if (selectedOptIdx !== null) return; // Không cho bấm liên tiếp khi đang hiển thị kết quả
+            selectedOptIdx = idx;
+            const data = rawData[currentIdx];
+
+            // Tắt hiệu ứng hover cũ
+            const allBtns = document.getElementById('options-container').getElementsByTagName('button');
+            for(let btn of allBtns) {
+                btn.onclick = null;
+            }
+
+            if (idx === data.answer) {
+                // Trả lời ĐÚNG
+                score++;
+                document.getElementById('current-score-text').innerText = score;
+                btnElement.classList.remove('border-gray-200');
+                btnElement.classList.add('border-green-500', 'bg-green-50', 'text-green-900');
+                btnElement.innerHTML += `<i class="fa-solid fa-circle-check text-green-600 text-xl"></i>`;
+                
+                // Mở modal chúc mừng
+                showModal(true, data);
+            } else {
+                // Trả lời SAI
+                btnElement.classList.remove('border-gray-200');
+                btnElement.classList.add('border-red-500', 'bg-red-50', 'text-red-900');
+                btnElement.innerHTML += `<i class="fa-solid fa-circle-xmark text-red-600 text-xl"></i>`;
+                
+                // Đánh dấu nút đúng màu xanh lá để người dùng đối chiếu ngầm
+                allBtns[data.answer].classList.remove('border-gray-200');
+                allBtns[data.answer].classList.add('border-green-500', 'bg-green-50/50');
+
+                // Mở modal báo sai kèm giải thích
+                showModal(false, data);
+            }
+        }
+
+        function showModal(isCorrect, data) {
+            const modal = document.getElementById('explanation-modal');
+            const mTitle = document.getElementById('modal-title');
+            const mIcon = document.getElementById('modal-icon');
+            const mCorrectDisp = document.getElementById('correct-answer-display');
+            const mExpText = document.getElementById('explanation-text');
+            const modalContent = modal.querySelector('.transform');
+
+            document.getElementById('modal-body-scroll').scrollTop = 0;
+
+            if (isCorrect) {
+                modalContent.className = modalContent.className.replace(/border-[a-z\-0-9]+/g, '') + ' border-green-400';
+                mTitle.innerText = "CHÍNH XÁC XUẤT SẮC!";
+                mTitle.className = "text-2xl font-black title-font text-green-600";
+                mIcon.innerHTML = "🎉";
+            } else {
+                modalContent.className = modalContent.className.replace(/border-[a-z\-0-9]+/g, '') + ' border-red-400';
+                mTitle.innerText = "TIẾC QUÁ, CHƯA CHÍNH XÁC!";
+                mTitle.className = "text-2xl font-black title-font text-red-500";
+                mIcon.innerHTML = "💡";
+            }
+
+            mCorrectDisp.innerHTML = `<span class="bg-green-600 text-white font-bold px-2 py-0.5 rounded mr-2">${String.fromCharCode(65 + data.answer)}</span> ${data.options[data.answer]}`;
+            mExpText.innerHTML = data.explanation;
+
+            modal.classList.remove('hidden');
+            
+            if (window.MathJax && window.MathJax.typesetPromise) {
+                window.MathJax.typesetPromise();
+            }
+        }
+
+        function nextQuestion() {
+            document.getElementById('explanation-modal').classList.add('hidden');
+            if (currentIdx < rawData.length - 1) {
+                currentIdx++;
+                renderQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            const total = rawData.length;
+            const percent = Math.round((score / total) * 100);
+            document.getElementById('final-score').innerText = score;
+            document.getElementById('total-score-max').innerText = total;
+            document.getElementById('result-percent').innerText = percent + "%";
+            
+            // Kích hoạt hiệu ứng mưa pháo hoa confetti nếu đạt từ 70% trở lên
+            if (percent >= 70) {
+                for(let i=0; i<60; i++){
+                    const c = document.createElement('div');
+                    c.className = 'confetti'; c.style.left = Math.random()*100+'vw';
+                    c.style.animationDuration = (Math.random()*3+2)+'s';
+                    c.style.backgroundColor = ['#ef4444', '#3b82f6', '#22c55e', '#eab308'][Math.floor(Math.random()*4)];
+                    document.getElementById('confetti-container').appendChild(c);
+                }
+            }
+        }
+
+        window.onload = () => {
+            document.getElementById('start-total').innerText = rawData.length;
+        };
+    </script>
+</body>
+</html>
